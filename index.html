@@ -1,0 +1,60 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Картка клієнта · Оплачено</title>
+<style>
+:root{--paper:#F4F0E6;--ink:#15181B;--green:#17794F;--amber:#E8A33D;--line:#cfc8b6;--mut:#5b625f}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header{background:var(--ink);color:#F4F0E6;padding:14px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.stamp{border:3px solid #6fd3a2;color:#6fd3a2;font-weight:800;letter-spacing:2px;padding:1px 9px;transform:rotate(-3deg);border-radius:4px;font-size:14px}
+header b{flex:1}button,select,input,textarea{font:inherit}button{background:var(--green);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}button.s{background:transparent;border:1px solid currentColor;color:inherit}
+.wrap{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 56px)}@media(max-width:800px){.wrap{grid-template-columns:1fr}}
+aside{border-right:1px solid var(--line);padding:14px;background:#fff}aside input{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
+.it{padding:10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer;background:var(--paper)}.it.on{border:2px solid var(--green)}.it small{color:var(--mut);display:block}
+main{padding:20px;max-width:900px}.pipe{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}.pipe span{padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px}.pipe span.on{background:var(--green);color:#fff;border-color:var(--green)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}.card h3{margin:0 0 10px;font-size:16px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-bottom:10px}input,textarea,select{padding:8px;border:1px solid var(--line);border-radius:6px;width:100%;background:#fff;color:var(--ink)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.g2{grid-template-columns:1fr}}
+.sc{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;margin:4px 0}.tot{font-size:26px;font-weight:800;color:var(--green)}
+.warn{background:#FFF3D6;border-left:4px solid var(--amber);padding:8px 12px;border-radius:4px;font-size:13px}.empty{color:var(--mut);padding:40px;text-align:center}
+</style></head><body>
+<header><span class="stamp">ОПЛАЧЕНО</span><b>Картка клієнта</b><button id="add">+ Новий клієнт</button><button class="s" id="exp">Експорт</button><button class="s" id="imp">Імпорт</button><input type="file" id="file" hidden accept=".json"></header>
+<div class="wrap"><aside><input id="q" placeholder="Пошук"><div id="list"></div></aside><main id="m"><div class="empty">Додайте першого клієнта. Дані зберігаються тільки у вашому браузері (localStorage). Робіть експорт щотижня.</div></main></div>
+<script>
+var ST=["Заявка","Розбір","Дзвінок","Пропозиція","Оплата","Онбординг","Робота","Партнер","Кейс"];
+var SC=["Швидкість першої відповіді","Питання про ситуацію до ціни","Ціна названа впевнено","Робота із запереченням","Наступний крок з датою","Дожим","Тон і довіра"];
+var PK=["—","Протокол 97","Система 790","PRIVATE 1990","Партнер 390/міс","Контроль Lite 99/міс","Пілот PRIVATE 990","Пілот Система 490"];
+var D;try{D=JSON.parse(localStorage.getItem("opl_cards")||"[]")}catch(e){D=[]}var cur=null;
+function save(){try{localStorage.setItem("opl_cards",JSON.stringify(D))}catch(e){}}
+function uid(){return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function list(){var q=document.getElementById("q").value.toLowerCase(),h="";D.filter(function(c){return (c.name+c.contact).toLowerCase().indexOf(q)>-1}).forEach(function(c){h+='<div class="it'+(c.id==cur?" on":"")+'" data-id="'+c.id+'"><b>'+esc(c.name||"Без імені")+'</b><small>'+esc(ST[c.stage||0])+" · "+esc(c.pack||"—")+(c.next?" · "+esc(c.next):"")+"</small></div>"});document.getElementById("list").innerHTML=h||'<div class="empty">Порожньо</div>'}
+function score(c){var t=0;(c.sc||[]).forEach(function(v){t+=+v||0});return t}
+function view(){var c=D.find(function(x){return x.id==cur});var m=document.getElementById("m");if(!c){return}
+ var pipe=ST.map(function(s,i){return '<span data-st="'+i+'" class="'+(c.stage==i?"on":"")+'">'+s+'</span>'}).join("");
+ var sc=SC.map(function(s,i){return '<div class="sc"><span>'+s+'</span><select data-sc="'+i+'">'+[0,1,2].map(function(v){return '<option'+((c.sc||[])[i]==v?" selected":"")+'>'+v+'</option>'}).join("")+'</select></div>'}).join("");
+ var paid=(c.pay||[]).reduce(function(a,p){return a+(+p.sum||0)},0);
+ m.innerHTML='<h2 style="margin:0">'+esc(c.name||"Без імені")+'</h2><div class="pipe">'+pipe+'</div>'
+ +'<div class="card"><h3>Контакт</h3><div class="g2"><label>Ім\'я<input data-f="name" value="'+esc(c.name)+'"></label><label>Telegram / Instagram<input data-f="contact" value="'+esc(c.contact)+'"></label><label>Ніша / програма<input data-f="niche" value="'+esc(c.niche)+'"></label><label>Чек програми, €<input data-f="check" value="'+esc(c.check)+'"></label><label>Заявок на місяць<input data-f="leads" value="'+esc(c.leads)+'"></label><label>Джерело<input data-f="src" value="'+esc(c.src)+'"></label></div></div>'
+ +'<div class="card"><h3>Пропозиція й оплата</h3><div class="g2"><label>Формат<select data-f="pack">'+PK.map(function(p){return '<option'+(c.pack==p?" selected":"")+'>'+p+'</option>'}).join("")+'</select></label><label>Договір підписано (дата)<input type="date" data-f="signed" value="'+esc(c.signed)+'"></label></div>'
+ +'<div id="pay">'+(c.pay||[]).map(function(p,i){return '<div class="g2"><label>Платіж, €<input data-pay="'+i+'" data-k="sum" value="'+esc(p.sum)+'"></label><label>Дата<input type="date" data-pay="'+i+'" data-k="date" value="'+esc(p.date)+'"></label></div>'}).join("")+'</div><button class="s" style="color:var(--green)" id="addpay">+ Платіж</button> <b style="margin-left:10px">Сплачено: '+paid+' €</b></div>'
+ +'<div class="card"><h3>Скорекарта розмови (0–2 за пункт, максимум 14)</h3>'+sc+'<div class="tot">'+score(c)+' / 14</div></div>'
+ +'<div class="card"><h3>Діагностика й нотатки</h3><label>Біль / ціль клієнта (його словами)<textarea rows="3" data-f="pain">'+esc(c.pain)+'</textarea></label><label>3 місця втрат<textarea rows="3" data-f="loss">'+esc(c.loss)+'</textarea></label><label>Заперечення<textarea rows="2" data-f="obj">'+esc(c.obj)+'</textarea></label></div>'
+ +'<div class="card"><h3>Наступний крок</h3><div class="g2"><label>Що<input data-f="next" value="'+esc(c.next)+'"></label><label>Коли<input type="date" data-f="nextd" value="'+esc(c.nextd)+'"></label></div><label>Дозвіл на кейс<select data-f="caseok"><option'+(c.caseok=="немає"?" selected":"")+'>немає</option><option'+(c.caseok=="письмово отримано"?" selected":"")+'>письмово отримано</option></select></label>'+(c.caseok=="письмово отримано"?'':'<div class="warn">Без письмового дозволу не публікуй ні ім\'я, ні цифри, ні цитату.</div>')+'</div>'
+ +'<button class="s" style="color:#a33" id="del">Видалити картку</button>'}
+document.addEventListener("click",function(e){var t=e.target;
+ if(t.id=="add"){var c={id:uid(),name:"",stage:0,sc:[],pay:[],pack:"—",caseok:"немає"};D.unshift(c);cur=c.id;save();list();view();return}
+ var it=t.closest(".it");if(it){cur=it.dataset.id;list();view();return}
+ var c=D.find(function(x){return x.id==cur});if(!c)return;
+ if(t.dataset.st!=null&&t.dataset.st!==""&&t.parentNode.className=="pipe"){c.stage=+t.dataset.st;save();list();view()}
+ if(t.id=="addpay"){c.pay.push({sum:"",date:""});save();view()}
+ if(t.id=="del"&&confirm("Видалити картку?")){D=D.filter(function(x){return x.id!=cur});cur=null;save();list();document.getElementById("m").innerHTML='<div class="empty">Оберіть клієнта</div>'}
+ if(t.id=="exp"){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"}));a.download="oplacheno_clients_"+new Date().toISOString().slice(0,10)+".json";a.click()}
+ if(t.id=="imp")document.getElementById("file").click()});
+document.addEventListener("input",function(e){var t=e.target,c=D.find(function(x){return x.id==cur});if(!c)return;
+ if(t.dataset.f){c[t.dataset.f]=t.value;if(t.tagName=="SELECT"||t.dataset.f=="name"||t.dataset.f=="next"){}save();if(t.dataset.f=="name"||t.dataset.f=="next"||t.dataset.f=="pack")list()}
+ if(t.dataset.sc!=null){c.sc[+t.dataset.sc]=+t.value;save();view()}
+ if(t.dataset.pay!=null){c.pay[+t.dataset.pay][t.dataset.k]=t.value;save()}
+ if(t.dataset.f=="caseok"||t.dataset.f=="pack")view();
+ if(t.id=="q")list()});
+document.getElementById("q").addEventListener("input",list);
+document.getElementById("file").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var j=JSON.parse(r.result);if(Array.isArray(j)){D=j;save();list();document.getElementById("m").innerHTML='<div class="empty">Імпортовано</div>'}}catch(x){alert("Не той файл")}};r.readAsText(f)});
+list();
+</script></body></html>
